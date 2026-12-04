@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>شات دردشة للجميع - الرتب والمستويات</title>
+  <title>شات دردشة للجميع - العملات والهدايا</title>
   <style>
     * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
     body {
@@ -18,15 +18,15 @@
     }
     .chat-box {
       width: 100%;
-      max-width: 500px;
+      max-width: 540px;
       background: #171b24;
       border: 1px solid #2b3344;
       border-radius: 16px;
       overflow: hidden;
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
     }
     .chat-header {
-      background: #11151d;
+      background: linear-gradient(90deg, #11151d, #1c2230);
       padding: 14px 16px;
       border-bottom: 1px solid #2b3344;
       font-weight: bold;
@@ -35,42 +35,44 @@
       justify-content: space-between;
       align-items: center;
     }
-    .badge-live {
+    .badge-owner {
       font-size: 12px;
-      background: rgba(234, 179, 8, 0.16);
+      background: rgba(234, 179, 8, 0.18);
       color: #facc15;
-      border: 1px solid rgba(234, 179, 8, 0.35);
+      border: 1px solid rgba(234, 179, 8, 0.45);
       padding: 4px 10px;
       border-radius: 999px;
     }
-    .stats-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    .wallet-bar {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
       padding: 10px 14px;
       background: #131720;
       border-bottom: 1px solid #232a38;
       font-size: 12px;
-      flex-wrap: wrap;
     }
-    .stat-pill {
-      background: #1e2533;
-      border: 1px solid #323d52;
-      padding: 4px 10px;
-      border-radius: 8px;
-      color: #e2e8f0;
+    .wallet-card {
+      background: #1d2432;
+      border: 1px solid #2f3a4f;
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
-    .stat-pill strong { color: #facc15; }
+    .wallet-card span { color: #cbd5e1; }
+    .wallet-card strong { color: #facc15; font-size: 13px; }
+    .gems strong { color: #38bdf8; }
     .user-bar {
       display: grid;
-      grid-template-columns: 1fr auto;
+      grid-template-columns: 1fr 1fr;
       gap: 8px;
       padding: 10px 14px;
       background: #141820;
       border-bottom: 1px solid #232a38;
     }
-    .user-bar input, .user-bar select {
+    .user-bar input {
       padding: 9px 10px;
       border-radius: 8px;
       border: 1px solid #323b4e;
@@ -79,8 +81,64 @@
       outline: none;
       font-size: 13px;
     }
+    .actions-bar {
+      display: flex;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #12161e;
+      border-bottom: 1px solid #232a38;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: none;
+      font-weight: bold;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-daily {
+      background: #eab308;
+      color: #111318;
+    }
+    .btn-gift {
+      background: #2563eb;
+      color: #fff;
+    }
+    .btn-admin {
+      background: #dc2626;
+      color: #fff;
+    }
+    .btn-secondary {
+      background: #283142;
+      color: #e2e8f0;
+    }
+    .panel {
+      display: none;
+      padding: 12px 14px;
+      background: #191f2c;
+      border-bottom: 1px solid #2b3344;
+      font-size: 12px;
+    }
+    .panel.active { display: block; }
+    .panel-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .panel input, .panel select {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #364158;
+      background: #0d1016;
+      color: #fff;
+      font-size: 12px;
+      flex: 1;
+      min-width: 110px;
+    }
     #messages {
-      height: 330px;
+      height: 310px;
       overflow-y: auto;
       padding: 14px;
       display: flex;
@@ -94,19 +152,39 @@
       border-right: 3px solid #eab308;
       word-wrap: break-word;
     }
+    .msg.gift-msg {
+      background: linear-gradient(135deg, #2b2110, #1f2536);
+      border-right-color: #f59e0b;
+    }
     .msg-head {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 6px;
       flex-wrap: wrap;
       margin-bottom: 5px;
+    }
+    .msg-tags {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
     }
     .msg-sender {
       font-size: 13px;
       color: #facc15;
       font-weight: bold;
     }
-    .role-tag {
+    .role-owner-tag {
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(234, 179, 8, 0.25);
+      color: #fde047;
+      border: 1px solid rgba(234, 179, 8, 0.5);
+    }
+    .role-member-tag {
       font-size: 10px;
       font-weight: bold;
       padding: 2px 7px;
@@ -114,16 +192,21 @@
       background: #2c364b;
       color: #93c5fd;
     }
-    .role-vip { background: rgba(234, 179, 8, 0.2); color: #fde047; }
-    .role-mod { background: rgba(34, 197, 94, 0.2); color: #86efac; }
-    .role-owner { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
     .lvl-tag {
       font-size: 10px;
       font-weight: bold;
       padding: 2px 7px;
       border-radius: 6px;
-      background: rgba(168, 85, 247, 0.2);
+      background: rgba(168, 85, 247, 0.22);
       color: #d8b4fe;
+    }
+    .del-btn {
+      background: transparent;
+      border: none;
+      color: #f87171;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: bold;
     }
     .msg-text {
       font-size: 14px;
@@ -159,37 +242,75 @@
 <body>
   <div class="chat-box">
     <div class="chat-header">
-      <span>شات دردشة للجميع</span>
-      <span class="badge-live">الرتب والمستويات</span>
+      <span id="roomTitle">شات دردشة للجميع</span>
+      <span class="badge-owner" id="headerRank">رتبة: عضو</span>
     </div>
 
-    <div class="stats-bar">
-      <span class="stat-pill">الرتبة: <strong id="myRole">عضو</strong></span>
-      <span class="stat-pill">المستوى: <strong id="myLevel">1</strong></span>
-      <span class="stat-pill">الخبرة: <strong id="myXp">0 XP</strong></span>
+    <div class="wallet-bar">
+      <div class="wallet-card"><span>🪙 العملات:</span> <strong id="coinsVal">0</strong></div>
+      <div class="wallet-card gems"><span>💎 الجواهر:</span> <strong id="gemsVal">0</strong></div>
+      <div class="wallet-card"><span>⭐ المستوى:</span> <strong id="levelVal">1</strong></div>
+      <div class="wallet-card"><span>🏅 الرتبة:</span> <strong id="roleVal">عضو</strong></div>
     </div>
 
     <div class="user-bar">
-      <input type="text" id="username" placeholder="اكتب اسمك المستعار هنا..." maxlength="25" />
-      <select id="roleSelect" title="اختر الرتبة">
-        <option value="عضو">عضو</option>
-        <option value="VIP">VIP</option>
-        <option value="مشرف">مشرف</option>
-        <option value="مالك">مالك</option>
-      </select>
+      <input type="text" id="username" placeholder="اسمك المستعار (مثلاً: خليل الملك)" maxlength="25" />
+      <input type="password" id="ownerSecret" placeholder="رمز المالك السري (لك فقط)" />
+    </div>
+
+    <div class="actions-bar">
+      <button type="button" class="btn btn-daily" id="dailyBtn">🎁 الهدية اليومية</button>
+      <button type="button" class="btn btn-gift" id="toggleGiftBtn">🎀 إرسال هدية</button>
+      <button type="button" class="btn btn-admin" id="toggleAdminBtn" style="display:none;">👑 لوحة المالك</button>
+    </div>
+
+    <!-- لوحة الهدايا -->
+    <div class="panel" id="giftPanel">
+      <strong>إرسال هدية داخل الشات:</strong>
+      <div class="panel-row">
+        <input type="text" id="giftTo" placeholder="اسم المستلم (أو اتركه للجميع)" />
+        <select id="giftType">
+          <option value="rose|1000|coins|🌹 وردة ملكية (1,000 عملة)">🌹 وردة ملكية (1,000 عملة)</option>
+          <option value="crown|5000|coins|👑 تاج الفخامة (5,000 عملة)">👑 تاج الفخامة (5,000 عملة)</option>
+          <option value="diamond|2000|gems|💎 ألماسة نادرة (2,000 جوهرة)">💎 ألماسة نادرة (2,000 جوهرة)</option>
+          <option value="rocket|10000|gems|🚀 صاروخ VIP (10,000 جوهرة)">🚀 صاروخ VIP (10,000 جوهرة)</option>
+        </select>
+        <button type="button" class="btn btn-gift" id="sendGiftBtn">إرسال الهدية</button>
+      </div>
+    </div>
+
+    <!-- لوحة صلاحيات مالك الشات فقط -->
+    <div class="panel" id="adminPanel">
+      <strong>👑 صلاحيات مالك الشات الكاملة:</strong>
+      <div class="panel-row">
+        <input type="text" id="targetUser" placeholder="اسم العضو المستهدف" />
+        <input type="number" id="grantCoins" placeholder="إضافة عملات" />
+        <input type="number" id="grantGems" placeholder="إضافة جواهر" />
+        <input type="number" id="grantLevels" placeholder="إضافة مستويات" />
+        <button type="button" class="btn btn-daily" id="applyGrantBtn">منح الرصيد/المستوى</button>
+      </div>
+      <div class="panel-row">
+        <input type="text" id="newRoomTitle" placeholder="تغيير اسم الغرفة..." />
+        <button type="button" class="btn btn-secondary" id="saveTitleBtn">حفظ الاسم</button>
+        <button type="button" class="btn btn-admin" id="clearChatBtn">🗑️ مسح كل الرسائل</button>
+      </div>
     </div>
 
     <div id="messages"></div>
 
     <form class="chat-form" id="chatForm">
-      <input type="text" id="messageInput" placeholder="اكتب رسالتك لكسب +15 XP..." autocomplete="off" required />
+      <input type="text" id="messageInput" placeholder="اكتب رسالتك في الشات..." autocomplete="off" required />
       <button type="submit">إرسال</button>
     </form>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getDatabase, ref, push, onChildAdded, get, set } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+    import { getDatabase, ref, push, onChildAdded, onValue, get, set, remove } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+    // غيّر هذا الرمز السري إلى رمز خاص بك أنت فقط
+    const OWNER_SECRET_CODE = "KHALIL-OWNER-2026";
+    const DAY_MS = 24 * 60 * 60 * 1000;
 
     const firebaseConfig = {
       apiKey: "AIzaSyAhsKGuySA1_i8FKnueKVm-QlYBp2_ySMw",
@@ -205,139 +326,301 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
     const messagesRef = ref(db, "general_chat/messages");
+    const roomTitleRef = ref(db, "general_chat/settings/title");
 
-    const chatForm = document.getElementById("chatForm");
     const usernameInput = document.getElementById("username");
-    const roleSelect = document.getElementById("roleSelect");
-    const messageInput = document.getElementById("messageInput");
+    const ownerSecretInput = document.getElementById("ownerSecret");
+    const coinsValEl = document.getElementById("coinsVal");
+    const gemsValEl = document.getElementById("gemsVal");
+    const levelValEl = document.getElementById("levelVal");
+    const roleValEl = document.getElementById("roleVal");
+    const headerRankEl = document.getElementById("headerRank");
+    const roomTitleEl = document.getElementById("roomTitle");
+    const toggleAdminBtn = document.getElementById("toggleAdminBtn");
+    const adminPanel = document.getElementById("adminPanel");
+    const giftPanel = document.getElementById("giftPanel");
     const messagesBox = document.getElementById("messages");
 
-    const myRoleEl = document.getElementById("myRole");
-    const myLevelEl = document.getElementById("myLevel");
-    const myXpEl = document.getElementById("myXp");
-
-    function calcLevel(xp) {
-      return Math.floor(xp / 60) + 1;
+    function isOwner() {
+      return ownerSecretInput.value.trim() === OWNER_SECRET_CODE;
     }
 
-    function getUserKey(name) {
+    function sanitizeKey(name) {
       return (name || "زائر").trim().replace(/[.#$[\]/]/g, "_");
     }
 
-    function updateStatsUI(role, xp) {
-      const level = calcLevel(xp);
-      myRoleEl.textContent = role || "عضو";
-      myLevelEl.textContent = level;
-      myXpEl.textContent = `${xp} XP`;
+    function formatNum(n) {
+      return Number(n || 0).toLocaleString("en-US");
     }
 
-    async function loadUserStats(name, selectedRole) {
-      const key = getUserKey(name);
+    async function ensureUser(rawName) {
+      const name = (rawName || "زائر").trim();
+      const key = sanitizeKey(name);
       const userRef = ref(db, `general_chat/users/${key}`);
       const snap = await get(userRef);
-      if (snap.exists()) {
-        const u = snap.val();
-        const xp = Number(u.xp || 0);
-        const role = selectedRole || u.role || "عضو";
-        updateStatsUI(role, xp);
-        return { xp, role, userRef };
+      const ownerNow = isOwner();
+
+      let data = snap.exists() ? snap.val() : {
+        name,
+        coins: 0,
+        gems: 0,
+        level: 1,
+        role: "عضو",
+        lastDailyAt: 0
+      };
+
+      data.name = name;
+      data.coins = Number(data.coins || 0);
+      data.gems = Number(data.gems || 0);
+      data.level = Number(data.level || 1);
+      data.lastDailyAt = Number(data.lastDailyAt || 0);
+
+      if (ownerNow) {
+        data.role = "مالك الشات";
+      } else if (data.role === "مالك الشات") {
+        data.role = "عضو";
       }
-      const role = selectedRole || "عضو";
-      updateStatsUI(role, 0);
-      return { xp: 0, role, userRef };
+
+      await set(userRef, data);
+      renderUserStats(data, ownerNow);
+      return { data, userRef, ownerNow };
     }
 
-    const savedName = localStorage.getItem("khalil_chat_user") || "";
-    const savedRole = localStorage.getItem("khalil_chat_role") || "عضو";
-    usernameInput.value = savedName;
-    roleSelect.value = savedRole;
-    if (savedName) {
-      loadUserStats(savedName, savedRole);
+    function renderUserStats(data, ownerNow) {
+      coinsValEl.textContent = formatNum(data.coins);
+      gemsValEl.textContent = formatNum(data.gems);
+      levelValEl.textContent = formatNum(data.level);
+      const roleText = ownerNow ? "مالك الشات" : (data.role || "عضو");
+      roleValEl.textContent = roleText;
+      headerRankEl.textContent = `رتبة: ${roleText}`;
+      toggleAdminBtn.style.display = ownerNow ? "inline-block" : "none";
+      if (!ownerNow) {
+        adminPanel.classList.remove("active");
+      }
+    }
+
+    usernameInput.value = localStorage.getItem("khalil_chat_user") || "";
+    ownerSecretInput.value = localStorage.getItem("khalil_chat_owner_key") || "";
+    if (usernameInput.value.trim()) {
+      ensureUser(usernameInput.value.trim());
     }
 
     usernameInput.addEventListener("change", () => {
       const name = usernameInput.value.trim();
       localStorage.setItem("khalil_chat_user", name);
-      if (name) loadUserStats(name, roleSelect.value);
+      if (name) ensureUser(name);
     });
 
-    roleSelect.addEventListener("change", () => {
-      localStorage.setItem("khalil_chat_role", roleSelect.value);
-      const name = usernameInput.value.trim() || "زائر";
-      loadUserStats(name, roleSelect.value);
+    ownerSecretInput.addEventListener("input", () => {
+      localStorage.setItem("khalil_chat_owner_key", ownerSecretInput.value.trim());
+      ensureUser(usernameInput.value.trim() || "زائر");
     });
 
-    function getRoleClass(role) {
-      if (role === "VIP") return "role-tag role-vip";
-      if (role === "مشرف") return "role-tag role-mod";
-      if (role === "مالك") return "role-tag role-owner";
-      return "role-tag";
-    }
+    onValue(roomTitleRef, (snap) => {
+      if (snap.exists() && snap.val()) {
+        roomTitleEl.textContent = snap.val();
+      }
+    });
 
-    chatForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const sender = (usernameInput.value.trim() || "زائر");
-      const role = roleSelect.value || "عضو";
-      const text = messageInput.value.trim();
-      if (!text) return;
+    // الهدية اليومية: للمالك 5,000,000 عملة + 5,000,000 جوهرة + 15 مستوى | للبقية 50,000 عملة + 50,000 جوهرة + 5 مستويات
+    document.getElementById("dailyBtn").addEventListener("click", async () => {
+      const name = usernameInput.value.trim();
+      if (!name) {
+        alert("اكتب اسمك المستعار أولاً.");
+        return;
+      }
+      const { data, userRef, ownerNow } = await ensureUser(name);
+      const now = Date.now();
+      if (now - data.lastDailyAt < DAY_MS) {
+        const remHours = Math.ceil((DAY_MS - (now - data.lastDailyAt)) / (60 * 60 * 1000));
+        alert(`لقد استلمت هديتك اليومية بالفعل. عُد بعد حوالي ${remHours} ساعة.`);
+        return;
+      }
 
-      localStorage.setItem("khalil_chat_user", sender);
-      localStorage.setItem("khalil_chat_role", role);
+      const addCoins = ownerNow ? 5000000 : 50000;
+      const addGems = ownerNow ? 5000000 : 50000;
+      const addLevels = ownerNow ? 15 : 5;
 
-      const current = await loadUserStats(sender, role);
-      const newXp = current.xp + 15;
-      const newLevel = calcLevel(newXp);
+      data.coins += addCoins;
+      data.gems += addGems;
+      data.level += addLevels;
+      data.lastDailyAt = now;
+      if (ownerNow) data.role = "مالك الشات";
 
-      await set(current.userRef, {
-        name: sender,
-        role,
-        xp: newXp,
-        level: newLevel,
-        updatedAt: Date.now()
+      await set(userRef, data);
+      renderUserStats(data, ownerNow);
+
+      await push(messagesRef, {
+        sender: name,
+        role: ownerNow ? "مالك الشات" : data.role,
+        level: data.level,
+        isGift: true,
+        text: `🎁 استلم مكافأته اليومية: +${formatNum(addCoins)} عملة، +${formatNum(addGems)} جوهرة، و +${addLevels} مستوى!`,
+        createdAt: now
       });
+    });
 
-      updateStatsUI(role, newXp);
+    document.getElementById("toggleGiftBtn").addEventListener("click", () => {
+      giftPanel.classList.toggle("active");
+    });
+
+    document.getElementById("toggleAdminBtn").addEventListener("click", () => {
+      if (!isOwner()) return;
+      adminPanel.classList.toggle("active");
+    });
+
+    document.getElementById("sendGiftBtn").addEventListener("click", async () => {
+      const sender = (usernameInput.value.trim() || "زائر");
+      const toName = (document.getElementById("giftTo").value.trim() || "الجميع");
+      const [code, costStr, currencyType, label] = document.getElementById("giftType").value.split("|");
+      const cost = Number(costStr);
+
+      const { data, userRef, ownerNow } = await ensureUser(sender);
+      if (currencyType === "coins") {
+        if (data.coins < cost) return alert("رصيد العملات غير كافٍ لإرسال هذه الهدية.");
+        data.coins -= cost;
+      } else {
+        if (data.gems < cost) return alert("رصيد الجواهر غير كافٍ لإرسال هذه الهدية.");
+        data.gems -= cost;
+      }
+
+      await set(userRef, data);
+      renderUserStats(data, ownerNow);
 
       await push(messagesRef, {
         sender,
-        role,
-        level: newLevel,
+        role: ownerNow ? "مالك الشات" : data.role,
+        level: data.level,
+        isGift: true,
+        text: `أرسل هدية (${label}) إلى (${toName})!`,
+        createdAt: Date.now()
+      });
+      document.getElementById("giftTo").value = "";
+    });
+
+    // صلاحيات المالك: منح عملات/جواهر/مستويات لعضو محدد
+    document.getElementById("applyGrantBtn").addEventListener("click", async () => {
+      if (!isOwner()) return alert("هذه الصلاحية لمالك الشات فقط.");
+      const targetName = document.getElementById("targetUser").value.trim();
+      if (!targetName) return alert("اكتب اسم العضو المستهدف.");
+
+      const tKey = sanitizeKey(targetName);
+      const tRef = ref(db, `general_chat/users/${tKey}`);
+      const snap = await get(tRef);
+      const targetData = snap.exists() ? snap.val() : {
+        name: targetName,
+        coins: 0,
+        gems: 0,
+        level: 1,
+        role: "عضو",
+        lastDailyAt: 0
+      };
+
+      const addC = Number(document.getElementById("grantCoins").value || 0);
+      const addG = Number(document.getElementById("grantGems").value || 0);
+      const addL = Number(document.getElementById("grantLevels").value || 0);
+
+      targetData.coins = Number(targetData.coins || 0) + addC;
+      targetData.gems = Number(targetData.gems || 0) + addG;
+      targetData.level = Number(targetData.level || 1) + addL;
+      await set(tRef, targetData);
+
+      if (sanitizeKey(usernameInput.value.trim()) === tKey) {
+        ensureUser(targetName);
+      }
+
+      alert(`تم تحديث رصيد ومستوى (${targetName}) بنجاح.`);
+      document.getElementById("grantCoins").value = "";
+      document.getElementById("grantGems").value = "";
+      document.getElementById("grantLevels").value = "";
+    });
+
+    document.getElementById("saveTitleBtn").addEventListener("click", async () => {
+      if (!isOwner()) return alert("هذه الصلاحية لمالك الشات فقط.");
+      const newTitle = document.getElementById("newRoomTitle").value.trim();
+      if (!newTitle) return;
+      await set(roomTitleRef, newTitle);
+      document.getElementById("newRoomTitle").value = "";
+      alert("تم تحديث اسم الغرفة.");
+    });
+
+    document.getElementById("clearChatBtn").addEventListener("click", async () => {
+      if (!isOwner()) return alert("هذه الصلاحية لمالك الشات فقط.");
+      if (!confirm("هل أنت متأكد من مسح جميع رسائل الشات؟")) return;
+      await remove(messagesRef);
+      messagesBox.innerHTML = "";
+    });
+
+    document.getElementById("chatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const sender = (usernameInput.value.trim() || "زائر");
+      const text = document.getElementById("messageInput").value.trim();
+      if (!text) return;
+
+      localStorage.setItem("khalil_chat_user", sender);
+      const { data, ownerNow } = await ensureUser(sender);
+
+      await push(messagesRef, {
+        sender,
+        role: ownerNow ? "مالك الشات" : data.role,
+        level: data.level,
+        isGift: false,
         text,
         createdAt: Date.now()
       });
 
-      messageInput.value = "";
+      document.getElementById("messageInput").value = "";
     });
 
     onChildAdded(messagesRef, (snapshot) => {
+      const msgId = snapshot.key;
       const data = snapshot.val();
       if (!data) return;
 
       const item = document.createElement("div");
-      item.className = "msg";
+      item.className = data.isGift ? "msg gift-msg" : "msg";
+      item.dataset.id = msgId;
 
       const headEl = document.createElement("div");
       headEl.className = "msg-head";
+
+      const tagsEl = document.createElement("div");
+      tagsEl.className = "msg-tags";
 
       const senderEl = document.createElement("span");
       senderEl.className = "msg-sender";
       senderEl.textContent = data.sender || "زائر";
 
+      const roleText = data.role || "عضو";
       const roleEl = document.createElement("span");
-      roleEl.className = getRoleClass(data.role || "عضو");
-      roleEl.textContent = data.role || "عضو";
+      roleEl.className = roleText === "مالك الشات" ? "role-owner-tag" : "role-member-tag";
+      roleEl.textContent = roleText;
 
       const lvlEl = document.createElement("span");
       lvlEl.className = "lvl-tag";
       lvlEl.textContent = `Lv.${data.level || 1}`;
 
+      tagsEl.appendChild(senderEl);
+      tagsEl.appendChild(roleEl);
+      tagsEl.appendChild(lvlEl);
+      headEl.appendChild(tagsEl);
+
+      if (isOwner()) {
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "del-btn";
+        delBtn.textContent = "حذف";
+        delBtn.addEventListener("click", async () => {
+          await remove(ref(db, `general_chat/messages/${msgId}`));
+          item.remove();
+        });
+        headEl.appendChild(delBtn);
+      }
+
       const textEl = document.createElement("div");
       textEl.className = "msg-text";
       textEl.textContent = data.text || "";
 
-      headEl.appendChild(senderEl);
-      headEl.appendChild(roleEl);
-      headEl.appendChild(lvlEl);
       item.appendChild(headEl);
       item.appendChild(textEl);
       messagesBox.appendChild(item);
