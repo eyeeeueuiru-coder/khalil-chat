@@ -1,1 +1,198 @@
 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>شات دردشة للجميع</title>
+  <style>
+    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+    body {
+      margin: 0;
+      background: #0d0f14;
+      color: #f4f6fb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 12px;
+    }
+    .chat-box {
+      width: 100%;
+      max-width: 480px;
+      background: #171b24;
+      border: 1px solid #2b3344;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+    .chat-header {
+      background: #11151d;
+      padding: 14px 16px;
+      border-bottom: 1px solid #2b3344;
+      font-weight: bold;
+      font-size: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .badge {
+      font-size: 12px;
+      background: rgba(234, 179, 8, 0.16);
+      color: #facc15;
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .user-bar {
+      padding: 10px 14px;
+      background: #141820;
+      border-bottom: 1px solid #232a38;
+    }
+    .user-bar input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #323b4e;
+      background: #0d1016;
+      color: #fff;
+      outline: none;
+    }
+    #messages {
+      height: 340px;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      background: #202633;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border-right: 3px solid #eab308;
+      word-wrap: break-word;
+    }
+    .msg-sender {
+      font-size: 12px;
+      color: #facc15;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    .msg-text {
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .chat-form {
+      display: flex;
+      gap: 8px;
+      padding: 12px;
+      background: #11151d;
+      border-top: 1px solid #2b3344;
+    }
+    .chat-form input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #323b4e;
+      background: #0d1016;
+      color: #fff;
+      outline: none;
+    }
+    .chat-form button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #eab308;
+      color: #111318;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-box">
+    <div class="chat-header">
+      <span>شات دردشة للجميع</span>
+      <span class="badge">مباشر</span>
+    </div>
+
+    <div class="user-bar">
+      <input type="text" id="username" placeholder="اكتب اسمك المستعار هنا..." maxlength="25" />
+    </div>
+
+    <div id="messages"></div>
+
+    <form class="chat-form" id="chatForm">
+      <input type="text" id="messageInput" placeholder="اكتب رسالتك..." autocomplete="off" required />
+      <button type="submit">إرسال</button>
+    </form>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getDatabase, ref, push, onChildAdded } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAhsKGuySA1_i8FKnueKVm-QlYBp2_ySMw",
+      authDomain: "khalil-general-room-ad3be.firebaseapp.com",
+      databaseURL: "https://khalil-general-room-ad3be-default-rtdb.firebaseio.com",
+      projectId: "khalil-general-room-ad3be",
+      storageBucket: "khalil-general-room-ad3be.firebasestorage.app",
+      messagingSenderId: "653815231022",
+      appId: "1:653815231022:web:212789bab4cad3d1de25bf",
+      measurementId: "G-5P26K9MP77"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const messagesRef = ref(db, "general_chat/messages");
+
+    const chatForm = document.getElementById("chatForm");
+    const usernameInput = document.getElementById("username");
+    const messageInput = document.getElementById("messageInput");
+    const messagesBox = document.getElementById("messages");
+
+    const savedName = localStorage.getItem("khalil_chat_user");
+    if (savedName) usernameInput.value = savedName;
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const sender = (usernameInput.value.trim() || "زائر");
+      const text = messageInput.value.trim();
+      if (!text) return;
+
+      localStorage.setItem("khalil_chat_user", sender);
+
+      await push(messagesRef, {
+        sender,
+        text,
+        createdAt: Date.now()
+      });
+
+      messageInput.value = "";
+    });
+
+    onChildAdded(messagesRef, (snapshot) => {
+      const data = snapshot.val();
+      if (!data) return;
+
+      const item = document.createElement("div");
+      item.className = "msg";
+
+      const senderEl = document.createElement("div");
+      senderEl.className = "msg-sender";
+      senderEl.textContent = data.sender || "زائر";
+
+      const textEl = document.createElement("div");
+      textEl.className = "msg-text";
+      textEl.textContent = data.text || "";
+
+      item.appendChild(senderEl);
+      item.appendChild(textEl);
+      messagesBox.appendChild(item);
+      messagesBox.scrollTop = messagesBox.scrollHeight;
+    });
+  </script>
+</body>
+</html>
