@@ -3,690 +3,407 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>دردشة للجميع - العملات والهدايا والرتب</title>
+  <title>الشاشة الرئيسية | شات خليل</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
-    :root {
-      --bg-main: #0d0f14;
-      --bg-card: #161922;
-      --bg-soft: #1f2430;
-      --gold: #f5b942;
-      --gold-soft: rgba(245, 185, 66, 0.14);
-      --text: #f3f5f8;
-      --muted: #9aa3b2;
-      --border: rgba(255, 255, 255, 0.08);
-      --accent: #3b82f6;
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #141c2b; overflow: hidden; }
+
+    .top-bar {
+      height: 44px; background: #0f172a; color: #fff;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 12px; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 0.85rem;
+    }
+    .room-pill { background: #1e293b; padding: 4px 12px; border-radius: 999px; font-weight: 700; }
+
+    .app-shell { height: calc(100% - 44px); display: flex; background: #f1f5f9; position: relative; }
+
+    .left-dock {
+      width: 46px; background: #fff; border-left: 1px solid #cbd5e1;
+      display: flex; flex-direction: column; align-items: center; padding: 8px 4px; gap: 6px; z-index: 5; overflow-y: auto;
+    }
+    .dock-btn {
+      width: 34px; height: 34px; border: none; border-radius: 8px; color: #fff;
+      font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.12); flex-shrink: 0;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    .center-stage { flex: 1; display: flex; flex-direction: column; background: #e5e7eb; min-width: 0; }
+    .messages-feed { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 
-    body {
-      background: var(--bg-main);
-      color: var(--text);
-      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      padding: 12px;
+    .msg-row { display: flex; align-items: flex-start; gap: 8px; max-width: 96%; }
+    .msg-avatar {
+      width: 36px; height: 36px; border-radius: 50%; background: #0f172a; color: #fff;
+      font-weight: 800; font-size: 0.85rem; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; border: 2px solid #fff; cursor: pointer;
     }
+    .msg-bubble {
+      background: #dcfce7; border: 1px solid #86efac; border-radius: 10px;
+      padding: 6px 10px; min-width: 120px; box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .msg-bubble.dark-gold {
+      background: #09090b; color: #facc15; border: 2px solid #ca8a04; box-shadow: 0 0 0 2px #18181b inset;
+    }
+    .msg-meta { display: flex; align-items: center; gap: 5px; font-size: 0.72rem; margin-bottom: 2px; font-weight: 700; }
+    .msg-rank { background: #b91c1c; color: #fff; padding: 0 5px; border-radius: 4px; font-size: 0.65rem; }
+    .msg-text { font-size: 0.88rem; line-height: 1.45; word-break: break-word; }
 
-    .app {
-      width: 100%;
-      max-width: 820px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    .topic-banner {
+      background: #2563eb; color: #fff; padding: 6px 10px; font-size: 0.74rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
-
-    .header {
-      background: linear-gradient(135deg, #171b26, #11141c);
-      padding: 16px 18px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .brand h1 {
-      font-size: 1.15rem;
-      color: var(--gold);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .brand p {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 3px;
-    }
-
-    .stats-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .pill {
-      background: var(--bg-soft);
-      border: 1px solid var(--border);
-      padding: 6px 11px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .pill.gold {
-      border-color: rgba(245, 185, 66, 0.35);
-      color: var(--gold);
-      background: var(--gold-soft);
-      font-weight: 600;
-    }
-
-    .profile-strip {
-      background: #12151d;
-      padding: 12px 18px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .user-box {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex: 1;
-      min-width: 220px;
-    }
-
-    .avatar {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: var(--gold-soft);
-      border: 2px solid var(--gold);
-      display: grid;
-      place-items: center;
-      font-size: 1.25rem;
-      flex-shrink: 0;
-    }
-
-    .name-input {
-      background: var(--bg-soft);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 7px 11px;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      width: 170px;
-      outline: none;
-    }
-
-    .name-input:focus {
-      border-color: var(--gold);
-    }
-
-    .rank-badge {
-      display: inline-block;
-      padding: 2px 9px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      margin-right: 6px;
-      background: var(--gold-soft);
-      color: var(--gold);
-      border: 1px solid rgba(245, 185, 66, 0.35);
-    }
-
-    .xp-box {
-      flex: 1;
-      min-width: 210px;
-    }
-
-    .xp-labels {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.76rem;
-      color: var(--muted);
-      margin-bottom: 5px;
-    }
-
-    .progress-track {
-      width: 100%;
-      height: 8px;
-      background: var(--bg-soft);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--gold), #ffdf8e);
-      transition: width 0.35s ease;
-    }
-
-    .chat-box {
-      height: 410px;
-      overflow-y: auto;
-      padding: 16px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-      background: #0f1219;
-    }
-
-    .msg {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px 13px;
-      animation: fadeIn 0.2s ease;
-    }
-
-    .msg.gift-msg {
-      background: linear-gradient(135deg, rgba(245, 185, 66, 0.14), rgba(22, 25, 34, 0.95));
-      border-color: rgba(245, 185, 66, 0.45);
-    }
-
-    .msg.bot-msg {
-      border-color: rgba(59, 130, 246, 0.35);
-      background: rgba(59, 130, 246, 0.08);
-    }
-
-    .msg-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 5px;
-      font-size: 0.82rem;
-    }
-
-    .sender-wrap {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .sender-name {
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    .lvl-tag {
-      font-size: 0.72rem;
-      padding: 1px 7px;
-      border-radius: 6px;
-      background: var(--bg-soft);
-      color: var(--muted);
-    }
-
-    .msg-time {
-      font-size: 0.72rem;
-      color: var(--muted);
-    }
-
-    .msg-body {
-      font-size: 0.93rem;
-      line-height: 1.55;
-      word-break: break-word;
-    }
-
-    .gifts-bar {
-      padding: 10px 18px;
-      background: #131720;
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .gifts-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-    }
-
-    .btn {
-      border: 1px solid var(--border);
-      background: var(--bg-soft);
-      color: var(--text);
-      padding: 7px 12px;
-      border-radius: 10px;
-      font-size: 0.82rem;
-      cursor: pointer;
-      transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .btn:hover {
-      transform: translateY(-1px);
-      border-color: rgba(255, 255, 255, 0.22);
-    }
-
-    .btn.gold {
-      background: var(--gold-soft);
-      border-color: rgba(245, 185, 66, 0.45);
-      color: var(--gold);
-      font-weight: 600;
-    }
-
-    .btn.primary {
-      background: var(--gold);
-      color: #111318;
-      border: none;
-      font-weight: 700;
-    }
+    .topic-banner span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .composer {
-      padding: 13px 18px 16px;
-      background: var(--bg-card);
-      border-top: 1px solid var(--border);
-      display: flex;
-      gap: 9px;
+      background: #fff; padding: 6px 8px; display: flex; align-items: center; gap: 6px; border-top: 1px solid #cbd5e1;
+    }
+    .composer input { flex: 1; border: 1px solid #cbd5e1; border-radius: 999px; padding: 7px 12px; font-size: 0.86rem; outline: none; }
+    .icon-action { width: 32px; height: 32px; border: none; border-radius: 50%; background: #7c3aed; color: #fff; font-weight: 800; cursor: pointer; }
+    .send-arrow { background: transparent; border: none; color: #0f172a; font-size: 1.15rem; cursor: pointer; padding: 0 4px; }
+
+    .right-users {
+      width: 170px; background: #fff; border-right: 1px solid #cbd5e1;
+      display: flex; flex-direction: column; overflow-y: auto; padding: 6px; gap: 6px;
+    }
+    .room-card { background: #7e22ce; color: #fff; border-radius: 8px; padding: 6px 8px; font-size: 0.72rem; text-align: center; font-weight: 700; }
+    .online-pill { background: #0284c7; color: #fff; font-size: 0.72rem; font-weight: 800; text-align: center; padding: 3px; border-radius: 999px; }
+    .sec-bar { color: #fff; font-size: 0.72rem; font-weight: 800; text-align: center; padding: 3px 6px; border-radius: 4px; }
+    .u-row { display: flex; align-items: center; gap: 6px; padding: 4px; border-bottom: 1px solid #f1f5f9; font-size: 0.75rem; cursor: pointer; }
+    .u-dot { width: 26px; height: 26px; border-radius: 50%; background: #334155; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.7rem; flex-shrink: 0; }
+    .u-name { font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* النوافذ المنبثقة */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72);
+      display: none; align-items: center; justify-content: center; z-index: 60; padding: 14px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card {
+      background: #fff; width: 100%; max-width: 420px; max-height: 85vh; overflow-y: auto;
+      border-radius: 14px; padding: 14px; box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+    .x-btn { border: none; background: #fee2e2; color: #b91c1c; width: 28px; height: 28px; border-radius: 6px; font-weight: 800; cursor: pointer; }
+
+    /* شبكة المتجر مثل الصورة */
+    .banners-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .banner-tile {
+      border-radius: 8px; padding: 8px 4px; text-align: center; color: #fff;
+      font-size: 0.68rem; font-weight: 800; cursor: pointer; border: 2px solid transparent;
+      background: linear-gradient(135deg, #0f172a, #334155);
+    }
+    .banner-tile.selected { border-color: #0284c7; transform: scale(1.02); }
+    .save-bar { margin-top: 10px; display: flex; justify-content: flex-end; }
+    .save-btn { background: #0284c7; color: #fff; border: none; padding: 7px 18px; border-radius: 8px; font-weight: 800; cursor: pointer; }
+
+    /* البروفايل */
+    .p-cover { height: 115px; background: linear-gradient(135deg, #1e1b4b, #991b1b); border-radius: 10px; position: relative; margin-bottom: 34px; }
+    .p-avatar {
+      width: 66px; height: 66px; border-radius: 50%; background: #0f172a; color: #fff;
+      border: 3px solid #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; font-weight: 800; position: absolute; bottom: -28px; right: 14px;
+    }
+    .p-menu-btn {
+      width: 100%; text-align: right; background: #f8fafc; border: 1px solid #e2e8f0;
+      padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;
     }
 
-    .msg-input {
-      flex: 1;
-      background: var(--bg-soft);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 10px 13px;
-      border-radius: 12px;
-      font-size: 0.94rem;
-      outline: none;
-    }
-
-    .msg-input:focus {
-      border-color: var(--gold);
-    }
-
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #1e2433;
-      color: var(--gold);
-      border: 1px solid rgba(245, 185, 66, 0.45);
-      padding: 9px 16px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease;
-      z-index: 99;
-    }
-
-    .toast.show {
-      opacity: 1;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    @media (max-width: 560px) {
-      .chat-box { height: 340px; }
-      .name-input { width: 100%; }
-    }
+    .rank-list-item { display: flex; justify-content: space-between; padding: 7px 10px; background: #f8fafc; border-radius: 8px; margin-bottom: 6px; font-size: 0.82rem; font-weight: 700; }
+    .field { width: 100%; padding: 8px; margin: 6px 0; border: 1px solid #cbd5e1; border-radius: 8px; }
+    .btn-main { width: 100%; padding: 9px; border: none; border-radius: 8px; background: #0f766e; color: #fff; font-weight: 800; cursor: pointer; }
   </style>
 </head>
 <body>
-  <div class="app">
-    <header class="header">
-      <div class="brand">
-        <h1>💬 دردشة للجميع</h1>
-        <p id="connStatus">جاري الاتصال بالغرفة المباشرة...</p>
-      </div>
-      <div class="stats-bar">
-        <div class="pill gold">🪙 العملات: <span id="coinsCount">0</span></div>
-        <div class="pill">⭐ الخبرة: <span id="xpCount">0</span> XP</div>
-        <div class="pill">🏆 المستوى: <span id="levelCount">1</span></div>
-      </div>
-    </header>
 
-    <section class="profile-strip">
-      <div class="user-box">
-        <div class="avatar" id="userAvatar">🌱</div>
-        <div>
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <input
-              type="text"
-              id="usernameInput"
-              class="name-input"
-              maxlength="24"
-              placeholder="اكتب اسمك..."
-            />
-            <span class="rank-badge" id="rankBadge">عضو جديد</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="xp-box">
-        <div class="xp-labels">
-          <span id="nextRankHint">الرتبة القادمة: نشيط (المستوى 2)</span>
-          <span id="xpProgressText">0 / 100 XP</span>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="xpProgressBar"></div>
-        </div>
-      </div>
-    </section>
-
-    <main class="chat-box" id="chatBox"></main>
-
-    <section class="gifts-bar">
-      <div class="gifts-list">
-        <button class="btn gold" onclick="sendGift('🌹 وردة ذهبية', 25, 20)">🌹 وردة (25)</button>
-        <button class="btn gold" onclick="sendGift('💎 جوهرة ملكية', 60, 45)">💎 جوهرة (60)</button>
-        <button class="btn gold" onclick="sendGift('👑 تاج VIP', 120, 90)">👑 تاج (120)</button>
-        <button class="btn" onclick="claimDailyReward()">🎁 مكافأة (+50)</button>
-      </div>
-      <button class="btn" onclick="resetDemoData()" title="إعادة ضبط بياناتك المحلية">🔄 ضبط</button>
-    </section>
-
-    <form class="composer" id="chatForm">
-      <input
-        type="text"
-        id="messageInput"
-        class="msg-input"
-        maxlength="300"
-        placeholder="اكتب رسالتك هنا... (+10 عملات و +15 XP لكل رسالة)"
-        autocomplete="off"
-        required
-      />
-      <button type="submit" class="btn primary">إرسال</button>
-    </form>
+  <div class="top-bar">
+    <div class="room-pill">🏠 الغرفة العامة</div>
+    <div>🪙 <span id="coinsVal">0</span> | 💎 <span id="gemsVal">0</span></div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="app-shell">
+    <div class="left-dock">
+      <button class="dock-btn" style="background:#334155" title="بروفايلي" onclick="openProfile(me)">👤</button>
+      <button class="dock-btn" style="background:#0284c7" title="الرسائل الخاصة" onclick="openModal('pmModal')">✉️</button>
+      <button class="dock-btn" style="background:#16a34a" title="المتصلين" onclick="toggleUsers()">👥</button>
+      <button class="dock-btn" style="background:#eab308" title="المتجر" onclick="openShop()">🛒</button>
+      <button class="dock-btn" style="background:#ec4899" title="التصنيف" onclick="openRanks()">🏆</button>
+      <button class="dock-btn" style="background:#f97316" title="الذهب" onclick="openProfile(me)">💰</button>
+      <button class="dock-btn" style="background:#dc2626" title="أدوات المالك" onclick="openOwner()">🛡️</button>
+    </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getDatabase,
-      ref,
-      push,
-      onValue,
-      query,
-      limitToLast
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    <div class="center-stage">
+      <div class="messages-feed" id="feed"></div>
+      <div class="topic-banner">
+        <span>📢 الموضوع: مرحباً بكم في شات خليل — اضغط على المتجر لتغيير البنر</span>
+        <button onclick="this.parentElement.style.display='none'" style="background:none;border:none;color:#fff;font-weight:800;cursor:pointer;">×</button>
+      </div>
+      <div class="composer">
+        <button class="icon-action" onclick="sendMsg()">⚡</button>
+        <button class="send-arrow" onclick="sendMsg()">➤</button>
+        <input id="msgBox" type="text" placeholder="اكتب هنا..." onkeypress="if(event.key==='Enter') sendMsg()" />
+      </div>
+    </div>
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyAhsKGuySA1_i8FKnueKVm-QlYBp2_ySMw",
-      authDomain: "khalil-general-room-ad3be.firebaseapp.com",
-      databaseURL: "https://khalil-general-room-ad3be-default-rtdb.firebaseio.com",
-      projectId: "khalil-general-room-ad3be",
-      storageBucket: "khalil-general-room-ad3be.firebasestorage.app",
-      messagingSenderId: "653815231022",
-      appId: "1:653815231022:web:212789bab4cad3d1de25bf",
-      measurementId: "G-5P26K9MP77"
-    };
+    <aside class="right-users" id="usersCol">
+      <div class="room-card">قصص الأصدقاء<br><small>الغرفة العامة</small></div>
+      <div class="online-pill">متصل <span id="onlineNum">1</span></div>
+      <div class="sec-bar" style="background:#dc2626">صاحب الشات</div>
+      <div id="ownerList"></div>
+      <div class="sec-bar" style="background:#16a34a">بوت</div>
+      <div class="u-row"><div class="u-dot" style="background:#0f766e">🤖</div><div class="u-name">بوت المزاج</div></div>
+      <div class="sec-bar" style="background:#334155">كبار الشخصيات</div>
+      <div id="vipList"></div>
+      <div class="sec-bar" style="background:#2563eb">مميز</div>
+      <div id="memberList"></div>
+    </aside>
+  </div>
 
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-    const messagesRef = ref(db, "public_chat/messages");
-    document.getElementById("connStatus").textContent = "🟢 متصل بالدردشة الحية للجميع";
+  <!-- دخول -->
+  <div class="modal-bg open" id="loginModal">
+    <div class="modal-card" style="max-width:340px;text-align:center;">
+      <h3 style="margin-bottom:6px;">دخول شات خليل</h3>
+      <input id="uName" class="field" type="text" placeholder="اكتب اسمك" />
+      <input id="uPin" class="field" type="password" placeholder="كلمة سر المالك (khalil2026)" />
+      <button class="btn-main" onclick="enterChat()">دخول</button>
+    </div>
+  </div>
 
-    const LOCAL_USER_KEY = "khalil_chat_user_v1";
+  <!-- المتجر -->
+  <div class="modal-bg" id="shopModal">
+    <div class="modal-card">
+      <div class="modal-head"><strong>🛒 متجر البنرات والرتب</strong><button class="x-btn" onclick="closeModal('shopModal')">×</button></div>
+      <div class="banners-grid" id="bannersGrid"></div>
+      <div class="save-bar"><button class="save-btn" onclick="saveSelectedBanner()">💾 حفظ</button></div>
+    </div>
+  </div>
 
-    const RANKS = [
-      { minLevel: 1, title: "عضو جديد", icon: "🌱" },
-      { minLevel: 2, title: "نشيط", icon: "⚡" },
-      { minLevel: 4, title: "مميز", icon: "🌟" },
-      { minLevel: 7, title: "نجم الدردشة", icon: "🔥" },
-      { minLevel: 10, title: "VIP ملكي", icon: "👑" }
+  <!-- البروفايل -->
+  <div class="modal-bg" id="profileModal">
+    <div class="modal-card" id="profileBody"></div>
+  </div>
+
+  <!-- التصنيف -->
+  <div class="modal-bg" id="ranksModal">
+    <div class="modal-card">
+      <div class="modal-head"><strong>🏆 الأكثر تفاعلاً (XP)</strong><button class="x-btn" onclick="closeModal('ranksModal')">×</button></div>
+      <div id="ranksList"></div>
+    </div>
+  </div>
+
+  <!-- رسائل خاصة -->
+  <div class="modal-bg" id="pmModal">
+    <div class="modal-card">
+      <div class="modal-head"><strong>✉️ رسالة خاصة</strong><button class="x-btn" onclick="closeModal('pmModal')">×</button></div>
+      <input id="pmTo" class="field" placeholder="اسم العضو" />
+      <input id="pmText" class="field" placeholder="اكتب رسالتك الخاصة" />
+      <button class="btn-main" onclick="sendPM()">إرسال</button>
+    </div>
+  </div>
+
+  <!-- لوحة المالك -->
+  <div class="modal-bg" id="ownerModal">
+    <div class="modal-card">
+      <div class="modal-head"><strong>🛡️ لوحة مالك الشات</strong><button class="x-btn" onclick="closeModal('ownerModal')">×</button></div>
+      <input id="owTarget" class="field" placeholder="اسم العضو" />
+      <input id="owCoins" class="field" type="number" placeholder="إضافة ذهب (مثال: 5000)" />
+      <select id="owRank" class="field">
+        <option value="">-- بدون تغيير رتبة --</option>
+        <option value="صاحب الشات">صاحب الشات</option>
+        <option value="كبار الشخصيات">كبار الشخصيات</option>
+        <option value="مميز">مميز</option>
+      </select>
+      <button class="btn-main" onclick="applyOwner()">تطبيق</button>
+    </div>
+  </div>
+
+  <script>
+    firebase.initializeApp({ databaseURL: "https://khalil-general-room-ad3be-default-rtdb.firebaseio.com/" });
+    const db = firebase.database();
+
+    const BANNERS = [
+      { id: 'b1', name: 'كبار الشخصيات', price: 100, bg: 'linear-gradient(135deg,#0f172a,#b45309)', style: 'dark-gold' },
+      { id: 'b2', name: 'صاحب الشات', price: 300, bg: 'linear-gradient(135deg,#7f1d1d,#000)', style: 'dark-gold' },
+      { id: 'b3', name: 'مميز', price: 50, bg: 'linear-gradient(135deg,#0369a1,#0f766e)', style: '' },
+      { id: 'b4', name: 'اساطير الشات', price: 1000, bg: 'linear-gradient(135deg,#6d28d9,#db2777)', style: 'dark-gold' },
+      { id: 'b5', name: 'ملوك الشات', price: 2000, bg: 'linear-gradient(135deg,#111827,#eab308)', style: 'dark-gold' },
+      { id: 'b6', name: 'سفير', price: 20, bg: 'linear-gradient(135deg,#334155,#64748b)', style: '' }
     ];
 
-    const defaultUser = {
-      username: "خليل",
-      coins: 150,
-      xp: 0,
-      lastClaim: 0
-    };
+    let me = null, usersMap = {}, selectedBanner = null;
 
-    function getTimeNow() {
-      return new Date().toLocaleTimeString("ar-EG", {
-        hour: "2-digit",
-        minute: "2-digit"
+    function enterChat() {
+      const name = document.getElementById('uName').value.trim();
+      if (!name) return alert('اكتب اسمك');
+      const isOwner = document.getElementById('uPin').value.trim() === 'khalil2026';
+      const id = name.replace(/[.#$/[\]]/g, '_');
+
+      db.ref('users/' + id).once('value').then(snap => {
+        me = snap.exists() ? snap.val() : {
+          id, name, isOwner, rank: isOwner ? 'صاحب الشات' : 'مميز',
+          coins: isOwner ? 999999 : 500, gems: isOwner ? 50000 : 20, xp: 0, likes: 0, bubbleStyle: isOwner ? 'dark-gold' : ''
+        };
+        if (isOwner) { me.isOwner = true; me.rank = 'صاحب الشات'; }
+        db.ref('users/' + id).set(me);
+        closeModal('loginModal');
+        syncWallet();
+        startListeners();
       });
     }
 
-    function loadUser() {
-      try {
-        const raw = localStorage.getItem(LOCAL_USER_KEY);
-        return raw ? { ...structuredClone(defaultUser), ...JSON.parse(raw) } : structuredClone(defaultUser);
-      } catch {
-        return structuredClone(defaultUser);
-      }
+    function syncWallet() {
+      if (!me) return;
+      document.getElementById('coinsVal').textContent = me.coins || 0;
+      document.getElementById('gemsVal').textContent = me.gems || 0;
     }
 
-    function saveUser() {
-      localStorage.setItem(LOCAL_USER_KEY, JSON.stringify(user));
-    }
-
-    let user = loadUser();
-
-    function showToast(text) {
-      const toast = document.getElementById("toast");
-      toast.textContent = text;
-      toast.classList.add("show");
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
-    }
-
-    function calculateLevel(xp) {
-      return Math.floor(Math.max(0, xp) / 100) + 1;
-    }
-
-    function getRankByLevel(level) {
-      let current = RANKS[0];
-      for (const r of RANKS) {
-        if (level >= r.minLevel) current = r;
-      }
-      return current;
-    }
-
-    function getNextRankInfo(level) {
-      const next = RANKS.find((r) => r.minLevel > level);
-      if (!next) return "وصلت لأعلى رتبة حالية 👑";
-      return `الرتبة القادمة: ${next.title} (المستوى ${next.minLevel})`;
-    }
-
-    function renderStats() {
-      const level = calculateLevel(user.xp);
-      const rank = getRankByLevel(level);
-      const xpInLevel = user.xp - (level - 1) * 100;
-      const percent = Math.min(100, Math.max(0, xpInLevel));
-
-      document.getElementById("coinsCount").textContent = user.coins;
-      document.getElementById("xpCount").textContent = user.xp;
-      document.getElementById("levelCount").textContent = level;
-      document.getElementById("usernameInput").value = user.username;
-      document.getElementById("rankBadge").textContent = `${rank.icon} ${rank.title}`;
-      document.getElementById("userAvatar").textContent = rank.icon;
-      document.getElementById("nextRankHint").textContent = getNextRankInfo(level);
-      document.getElementById("xpProgressText").textContent = `${xpInLevel} / 100 XP`;
-      document.getElementById("xpProgressBar").style.width = `${percent}%`;
-    }
-
-    function escapeHtml(str) {
-      const div = document.createElement("div");
-      div.textContent = str ?? "";
-      return div.innerHTML;
-    }
-
-    function renderMessages(list) {
-      const chatBox = document.getElementById("chatBox");
-      if (!list.length) {
-        chatBox.innerHTML = `<div class="msg bot-msg"><div class="msg-body">مرحباً بك في «دردشة للجميع»! أرسل أول رسالة ليراها الجميع.</div></div>`;
-        return;
-      }
-
-      chatBox.innerHTML = list
-        .map((m) => {
-          const extraClass = m.isGift ? "gift-msg" : m.isBot ? "bot-msg" : "";
-          return `
-            <article class="msg ${extraClass}">
-              <div class="msg-head">
-                <div class="sender-wrap">
-                  <span class="sender-name">${escapeHtml(m.sender)}</span>
-                  <span class="rank-badge">${escapeHtml(m.rank)}</span>
-                  <span class="lvl-tag">Lv.${escapeHtml(m.level)}</span>
-                </div>
-                <span class="msg-time">${escapeHtml(m.time)}</span>
-              </div>
-              <div class="msg-body">${escapeHtml(m.text)}</div>
-            </article>
-          `;
-        })
-        .join("");
-
-      chatBox.scrollTop = chatBox.scrollHeight;
-    }
-
-    async function publishMessage(payload) {
-      await push(messagesRef, {
-        ...payload,
-        time: getTimeNow(),
-        createdAt: Date.now()
+    function sendMsg() {
+      const box = document.getElementById('msgBox');
+      const text = box.value.trim();
+      if (!text || !me) return;
+      db.ref('messages').push({
+        id: me.id, name: me.name, rank: me.rank, isOwner: !!me.isOwner,
+        bubbleStyle: me.bubbleStyle || '', text,
+        time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
       });
+      me.xp = (me.xp || 0) + 10;
+      me.coins = (me.coins || 0) + 5;
+      db.ref('users/' + me.id).update({ xp: me.xp, coins: me.coins });
+      syncWallet();
+      box.value = '';
     }
 
-    async function grantXpAndCheckLevelUp(xpGain) {
-      const oldLevel = calculateLevel(user.xp);
-      user.xp += xpGain;
-      const newLevel = calculateLevel(user.xp);
+    function startListeners() {
+      db.ref('messages').limitToLast(35).on('child_added', snap => {
+        const m = snap.val();
+        const feed = document.getElementById('feed');
+        const row = document.createElement('div');
+        row.className = 'msg-row';
+        row.innerHTML = `
+          <div class="msg-avatar" onclick="openProfileById('${m.id}')">${(m.name || 'م')[0]}</div>
+          <div class="msg-bubble ${m.bubbleStyle || (m.isOwner ? 'dark-gold' : '')}">
+            <div class="msg-meta">
+              <span class="msg-rank">${m.rank || 'مميز'}</span>
+              <span style="cursor:pointer" onclick="openProfileById('${m.id}')">${m.name}</span>
+              <span style="opacity:.7;margin-right:auto">${m.time || ''}</span>
+            </div>
+            <div class="msg-text">${esc(m.text)}</div>
+          </div>`;
+        feed.appendChild(row);
+        feed.scrollTop = feed.scrollHeight;
+      });
 
-      if (newLevel > oldLevel) {
-        const newRank = getRankByLevel(newLevel);
-        user.coins += 30;
-        await publishMessage({
-          sender: "بوت الدردشة",
-          rank: "ترقية",
-          level: newLevel,
-          isBot: true,
-          isGift: false,
-          text: `🎉 مبروك لـ ${user.username}! ارتقيت إلى المستوى ${newLevel} برتبة «${newRank.title}» وحصلت على +30 عملة إضافية.`
+      db.ref('users').on('value', snap => {
+        usersMap = snap.val() || {};
+        if (me && usersMap[me.id]) { me = usersMap[me.id]; syncWallet(); }
+        const users = Object.values(usersMap);
+        document.getElementById('onlineNum').textContent = users.length;
+        const ownerList = document.getElementById('ownerList'), vipList = document.getElementById('vipList'), memberList = document.getElementById('memberList');
+        ownerList.innerHTML = vipList.innerHTML = memberList.innerHTML = '';
+        users.forEach(u => {
+          const item = `<div class="u-row" onclick="openProfileById('${u.id}')"><div class="u-dot">${u.name[0]}</div><div class="u-name">${u.name}</div></div>`;
+          if (u.isOwner) ownerList.innerHTML += item;
+          else if (u.rank === 'كبار الشخصيات') vipList.innerHTML += item;
+          else memberList.innerHTML += item;
         });
-        showToast(`🎉 مستوى جديد ${newLevel} - رتبة ${newRank.title}!`);
-      }
+      });
+
+      db.ref('pm/' + me.id).limitToLast(1).on('child_added', snap => {
+        const pm = snap.val();
+        if (pm && pm.from !== me.id) alert(`رسالة خاصة من ${pm.from}: ${pm.text}`);
+      });
     }
 
-    window.sendGift = async function (giftName, cost, xpReward) {
-      if (user.coins < cost) {
-        showToast(`رصيدك غير كافٍ لإرسال ${giftName} (تحتاج ${cost} عملة)`);
-        return;
-      }
-
-      const level = calculateLevel(user.xp);
-      const rank = getRankByLevel(level);
-
-      user.coins -= cost;
-      await publishMessage({
-        sender: user.username || "زائر",
-        rank: rank.title,
-        level,
-        isBot: false,
-        isGift: true,
-        text: `أرسل هدية ${giftName} إلى جميع أعضاء الغرفة!`
+    function openShop() {
+      const grid = document.getElementById('bannersGrid');
+      grid.innerHTML = '';
+      BANNERS.forEach(b => {
+        const tile = document.createElement('div');
+        tile.className = 'banner-tile';
+        tile.style.background = b.bg;
+        tile.innerHTML = `<div>★ ${b.name}</div><div style="margin-top:4px;">🪙 ${b.price}</div>`;
+        tile.onclick = () => {
+          selectedBanner = b;
+          document.querySelectorAll('.banner-tile').forEach(el => el.classList.remove('selected'));
+          tile.classList.add('selected');
+        };
+        grid.appendChild(tile);
       });
+      openModal('shopModal');
+    }
 
-      await grantXpAndCheckLevelUp(xpReward);
-      saveUser();
-      renderStats();
-      showToast(`تم إرسال ${giftName} (+${xpReward} XP)`);
-    };
+    function saveSelectedBanner() {
+      if (!selectedBanner || !me) return;
+      if ((me.coins || 0) < selectedBanner.price) return alert('ذهبك غير كافٍ');
+      me.coins -= selectedBanner.price;
+      me.rank = selectedBanner.name;
+      me.bubbleStyle = selectedBanner.style;
+      db.ref('users/' + me.id).update({ coins: me.coins, rank: me.rank, bubbleStyle: me.bubbleStyle });
+      syncWallet();
+      alert('تم حفظ البنر والرتبة');
+      closeModal('shopModal');
+    }
 
-    window.claimDailyReward = async function () {
-      const now = Date.now();
-      const cooldownMs = 60 * 1000;
-      if (now - user.lastClaim < cooldownMs) {
-        const leftSec = Math.ceil((cooldownMs - (now - user.lastClaim)) / 1000);
-        showToast(`انتظر ${leftSec} ثانية قبل طلب المكافأة التالية`);
-        return;
-      }
+    function openProfileById(id) { if (usersMap[id]) openProfile(usersMap[id]); }
+    function openProfile(u) {
+      if (!u) return;
+      document.getElementById('profileBody').innerHTML = `
+        <div class="modal-head"><strong>👤 ${u.name}</strong><button class="x-btn" onclick="closeModal('profileModal')">×</button></div>
+        <div class="p-cover"><div class="p-avatar">${u.name[0]}</div></div>
+        <div style="font-weight:800;">${u.name} <small style="color:#0f766e">(${u.rank})</small></div>
+        <div style="font-size:0.8rem;color:#475569;margin:6px 0 10px;">🪙 ${u.coins || 0} | ⚡ ${u.xp || 0} | 👍 ${u.likes || 0}</div>
+        ${u.id !== me.id ? `<button class="p-menu-btn" onclick="sendLike('${u.id}')">👍 إعجاب بالملف</button>` : ''}
+        <button class="p-menu-btn" onclick="closeModal('profileModal');openShop();">🛒 تغيير البنر / الرتبة</button>
+      `;
+      openModal('profileModal');
+    }
 
-      user.lastClaim = now;
-      user.coins += 50;
-      await grantXpAndCheckLevelUp(20);
-      saveUser();
-      renderStats();
-      showToast("🎁 حصلت على +50 عملة و +20 XP!");
-    };
+    function sendLike(id) {
+      const target = usersMap[id];
+      if (!target) return;
+      db.ref('users/' + id).update({ likes: (target.likes || 0) + 1 });
+      alert('تم إرسال إعجاب');
+    }
 
-    window.resetDemoData = function () {
-      user = structuredClone(defaultUser);
-      saveUser();
-      renderStats();
-      showToast("تمت إعادة ضبط بياناتك المحلية");
-    };
+    function openRanks() {
+      const list = document.getElementById('ranksList');
+      const top = Object.values(usersMap).sort((a, b) => (b.xp || 0) - (a.xp || 0)).slice(0, 10);
+      list.innerHTML = top.map((u, i) => `<div class="rank-list-item"><span>#${i + 1} ${u.name}</span><span>⚡ ${u.xp || 0}</span></div>`).join('');
+      openModal('ranksModal');
+    }
 
-    document.getElementById("usernameInput").addEventListener("change", (e) => {
-      const cleanName = e.target.value.trim();
-      user.username = cleanName || "زائر";
-      saveUser();
-      renderStats();
-      showToast("تم حفظ اسمك");
-    });
+    function sendPM() {
+      const to = document.getElementById('pmTo').value.trim().replace(/[.#$/[\]]/g, '_');
+      const text = document.getElementById('pmText').value.trim();
+      if (!to || !text) return;
+      db.ref('pm/' + to).push({ from: me.name, text });
+      alert('تم إرسال الرسالة الخاصة');
+      closeModal('pmModal');
+    }
 
-    document.getElementById("chatForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const input = document.getElementById("messageInput");
-      const text = input.value.trim();
-      if (!text) return;
+    function openOwner() {
+      if (!me || !me.isOwner) return alert('هذه اللوحة لصاحب الشات فقط');
+      openModal('ownerModal');
+    }
 
-      const level = calculateLevel(user.xp);
-      const rank = getRankByLevel(level);
+    function applyOwner() {
+      const id = document.getElementById('owTarget').value.trim().replace(/[.#$/[\]]/g, '_');
+      const addCoins = parseInt(document.getElementById('owCoins').value || '0', 10);
+      const rank = document.getElementById('owRank').value;
+      if (!usersMap[id]) return alert('العضو غير موجود');
+      const upd = {};
+      if (addCoins) upd.coins = (usersMap[id].coins || 0) + addCoins;
+      if (rank) { upd.rank = rank; upd.isOwner = rank === 'صاحب الشات'; }
+      db.ref('users/' + id).update(upd);
+      alert('تم التحديث');
+      closeModal('ownerModal');
+    }
 
-      await publishMessage({
-        sender: user.username || "زائر",
-        rank: rank.title,
-        level,
-        isBot: false,
-        isGift: false,
-        text
-      });
-
-      user.coins += 10;
-      await grantXpAndCheckLevelUp(15);
-
-      input.value = "";
-      saveUser();
-      renderStats();
-    });
-
-    const q = query(messagesRef, limitToLast(80));
-    onValue(q, (snapshot) => {
-      const val = snapshot.val();
-      const list = val ? Object.values(val) : [];
-      renderMessages(list);
-    });
-
-    renderStats();
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function toggleUsers() { const c = document.getElementById('usersCol'); c.style.display = c.style.display === 'none' ? 'flex' : 'none'; }
+    function esc(s) { return s.replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
   </script>
 </body>
 </html>
